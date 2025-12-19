@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Marks Portal</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        input, select, button { margin: 5px; padding: 5px; }
+        .edit-btn { background-color: #4CAF50; color: white; border: none; cursor: pointer; }
+        .delete-btn { background-color: #f44336; color: white; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Student Marks Portal (Grades 6-12)</h1>
+    
+    <h2>Add/Edit Student</h2>
+    <form id="studentForm">
+        <label>Name: <input type="text" id="name" required></label><br>
+        <label>Grade: 
+            <select id="grade" required>
+                <option value="">Select Grade</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+                <option value="11">11</option>
+                <option value="12">12</option>
+            </select>
+        </label><br>
+        <label>Subject: <input type="text" id="subject" placeholder="e.g., Math" required></label>
+        <label>Mark: <input type="number" id="mark" min="0" max="100" required></label><br>
+        <button type="submit">Add Student</button>
+        <button type="button" id="exportBtn">Export Data</button>
+    </form>
+    
+    <h2>Students List</h2>
+    <table id="studentsTable">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Grade</th>
+                <th>Subject</th>
+                <th>Mark</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        const form = document.getElementById('studentForm');
+        const tableBody = document.querySelector('#studentsTable tbody');
+        const exportBtn = document.getElementById('exportBtn');
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+        let editingIndex = -1;
+
+        function renderTable() {
+            tableBody.innerHTML = '';
+            students.forEach((student, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.name}</td>
+                    <td>${student.grade}</td>
+                    <td>${student.subject}</td>
+                    <td>${student.mark}</td>
+                    <td>
+                        <button class="edit-btn" onclick="editStudent(${index})">Edit</button>
+                        <button class="delete-btn" onclick="deleteStudent(${index})">Delete</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const grade = document.getElementById('grade').value;
+            const subject = document.getElementById('subject').value;
+            const mark = document.getElementById('mark').value;
+
+            if (editingIndex === -1) {
+                students.push({ name, grade, subject, mark });
+            } else {
+                students[editingIndex] = { name, grade, subject, mark };
+                editingIndex = -1;
+            }
+
+            localStorage.setItem('students', JSON.stringify(students));
+            form.reset();
+            renderTable();
+        });
+
+        function editStudent(index) {
+            const student = students[index];
+            document.getElementById('name').value = student.name;
+            document.getElementById('grade').value = student.grade;
+            document.getElementById('subject').value = student.subject;
+            document.getElementById('mark').value = student.mark;
+            editingIndex = index;
+        }
+
+        function deleteStudent(index) {
+            students.splice(index, 1);
+            localStorage.setItem('students', JSON.stringify(students));
+            renderTable();
+        }
+
+        exportBtn.addEventListener('click', () => {
+            const dataStr = JSON.stringify(students, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'students_marks.json';
+            a.click();
+        });
+
+        renderTable();
+    </script>
+</body>
+</html>
